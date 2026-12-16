@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import styled from "@emotion/styled";
 import useSelectMonedas from "../hooks/useSelectMonedas";
 import { monedas } from "../data/monedas";
-import Error from "./Error";
+import MensajeError from "./Error";
+import PropTypes from "prop-types";
 
 const InputSubmit = styled.input`
   background-color: #9497ff;
@@ -36,18 +37,28 @@ const Formulario = ({ setMonedas }) => {
 
   useEffect(() => {
     const consultarAPI = async () => {
-      const url =
-        "https://min-api.cryptocompare.com/data/top/mktcapfull?limit=20&tsym=USD";
-      const respuesta = await fetch(url);
-      const resultado = await respuesta.json();
-      const arrayCriptos = resultado.Data.map((cripto) => {
-        const objeto = {
-          id: cripto.CoinInfo.Name,
-          nombre: cripto.CoinInfo.FullName,
-        };
-        return objeto;
-      });
-      setCriptos(arrayCriptos);
+      try {
+        const guardadas = localStorage.getItem("criptos");
+        if (guardadas) {
+          setCriptos(JSON.parse(guardadas));
+          return;
+        }
+
+        const url =
+          "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1";
+        const respuesta = await fetch(url);
+        if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
+        const resultado = await respuesta.json();
+        const arrayCriptos = resultado.map((cripto) => ({
+          id: cripto.id,
+          nombre: cripto.name,
+        }));
+
+        localStorage.setItem("criptos", JSON.stringify(arrayCriptos));
+        setCriptos(arrayCriptos);
+      } catch (error) {
+        console.error(error);
+      }
     };
     consultarAPI();
   }, []);
@@ -68,7 +79,7 @@ const Formulario = ({ setMonedas }) => {
 
   return (
     <>
-      {error && <Error>Todos los campos son obligatorios</Error>}
+      {error && <MensajeError>Todos los campos son obligatorios</MensajeError>}
 
       <form onSubmit={handleSubmit}>
         <SelectMonedas />
@@ -77,6 +88,10 @@ const Formulario = ({ setMonedas }) => {
       </form>
     </>
   );
+};
+
+Formulario.propTypes = {
+  setMonedas: PropTypes.func.isRequired,
 };
 
 export default Formulario;

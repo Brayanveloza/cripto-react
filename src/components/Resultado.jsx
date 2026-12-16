@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import PropTypes from "prop-types";
 
 const Contenedor = styled.div`
   color: #fff;
@@ -33,10 +34,7 @@ const Resultado = ({ resultado }) => {
     resultado;
   return (
     <Contenedor>
-      <Imagen
-        src={`https://cryptocompare.com/${IMAGEURL}`}
-        alt="imagen cripto"
-      />
+      <Imagen src={IMAGEURL} alt="imagen cripto" />
       <div>
         <Precio>
           El Precio es de: <span>{PRICE}</span>
@@ -56,6 +54,17 @@ const Resultado = ({ resultado }) => {
       </div>
     </Contenedor>
   );
+};
+
+Resultado.propTypes = {
+  resultado: PropTypes.shape({
+    PRICE: PropTypes.string,
+    HIGHDAY: PropTypes.string,
+    LOWDAY: PropTypes.string,
+    CHANGEPCT24HOUR: PropTypes.string,
+    IMAGEURL: PropTypes.string,
+    LASTUPDATE: PropTypes.string,
+  }).isRequired,
 };
 
 export default Resultado;

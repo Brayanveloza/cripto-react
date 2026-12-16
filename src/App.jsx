@@ -47,24 +47,55 @@ function App() {
   const [cargando, setCargando] = useState(false);
 
   useEffect(() => {
-    if (Object.keys(monedas).length > 0) {
-      const cotizarCripto = async () => {
-        setCargando(true);
-        setResultado({});
+    if (!monedas.criptomoneda) return;
 
+    const cotizarCripto = async () => {
+      setCargando(true);
+      setResultado({});
+
+      try {
         const { moneda, criptomoneda } = monedas;
-        const url = `https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${criptomoneda}&tsyms=${moneda}`;
-
+        const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${criptomoneda}`;
         const respuesta = await fetch(url);
-        const resultado = await respuesta.json();
+        if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
+        const [cripto] = await respuesta.json();
+        if (!cripto) throw new Error("No hay datos para esa moneda");
 
-        setResultado(resultado.DISPLAY[criptomoneda][moneda]);
+        let tasa = 1;
+        if (moneda !== "USD") {
+          const respuestaTasa = await fetch("https://open.er-api.com/v6/latest/USD");
+          if (!respuestaTasa.ok) throw new Error(`Error ${respuestaTasa.status}`);
+          const { rates } = await respuestaTasa.json();
+          tasa = rates[moneda];
+          if (!tasa) throw new Error(`No hay tasa para ${moneda}`);
+        }
 
+        const dinero = (valor) => {
+          const convertido = valor * tasa;
+          return new Intl.NumberFormat("es-CO", {
+            style: "currency",
+            currency: moneda,
+            maximumFractionDigits: convertido < 1 ? 6 : 2,
+          }).format(convertido);
+        };
+
+        setResultado({
+          PRICE: dinero(cripto.current_price),
+          HIGHDAY: dinero(cripto.high_24h),
+          LOWDAY: dinero(cripto.low_24h),
+          CHANGEPCT24HOUR: `${cripto.price_change_percentage_24h?.toFixed(2)} %`,
+          IMAGEURL: cripto.image,
+          LASTUPDATE: new Date(cripto.last_updated).toLocaleString("es-CO"),
+        });
+      } catch (error) {
+        console.error(error);
+        alert("No se pudo cotizar. Espera un momento e intenta de nuevo.");
+      } finally {
         setCargando(false);
-      };
+      }
+    };
 
-      cotizarCripto();
-    }
+    cotizarCripto();
   }, [monedas]);
 
   return (
